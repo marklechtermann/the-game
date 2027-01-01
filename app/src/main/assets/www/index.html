@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="vignette"></div>
+
+  <div id="hud" hidden>
+    <div id="tools">
+      <button id="b-menu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button id="b-army"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span>Armee</span></button>
+      <button id="b-box"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg><span>Rahmen</span></button>
+      <button id="b-base"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg><span>Basis</span></button>
+    </div>
+    <div id="hint"></div>
+    <div id="toasts"></div>
+    <div id="selection" hidden></div>
+    <div id="placebar" hidden>
+      <span id="placename"></span>
+      <button id="p-ok" class="go">Bauen</button>
+      <button id="p-no">Später</button>
+    </div>
+  </div>
+</div>
+
+<aside id="side" hidden>
+  <div id="top">
+    <canvas id="mini"></canvas>
+    <div id="stats">
+      <div id="money"><i></i><b id="credits">0</b></div>
+      <div id="power"><div id="powerfill"></div><div id="powerneed"></div><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><span id="powertext"></span></div>
+    </div>
+  </div>
+  <div id="tabs">
+    <button data-tab="building">Bau</button>
+    <button data-tab="infantry">Truppen</button>
+    <button data-tab="vehicle">Panzer</button>
+  </div>
+  <div id="grid"></div>
+</aside>
+
+<div id="overlay"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
