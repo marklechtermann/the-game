@@ -24,6 +24,14 @@ on the phone and open it. Android 8 or newer. Android asks once to allow install
 | "Angriffsmarsch", then tap | Move and attack everything on the way |
 | Tap an item on the right | Build. Tap "Fertig" to place a building |
 
+With a mouse (in a browser, or connected to the phone):
+
+| Mouse | Effect |
+| ------ | ------ |
+| Left click, left drag | Select or command, selection box |
+| Right drag, middle drag, wheel | Move the map, turn and tilt it, zoom |
+| Click "Fertig", then move over the map | The building follows the mouse. Left click builds it, right click puts it off |
+
 Start with a power plant, then a refinery, barracks and a factory. The hint in the upper left names the
 next step. You win when every enemy building except the gun turrets is gone.
 

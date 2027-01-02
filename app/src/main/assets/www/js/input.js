@@ -5,12 +5,16 @@ const TAP_SLOP = 10, HOLD_MS = 260;
 /**
  * Touch: drag moves the map, two fingers zoom and turn it, a tap selects or commands, hold and drag
  * draws a selection box. Mouse: left drag draws the box, right drag moves the map, middle drag turns
- * and tilts it, the wheel zooms.
+ * and tilts it, the wheel zooms. A building to place follows the mouse: left click builds it, right click
+ * puts it off. With touch it is moved by finger and built with the button below.
  */
 export class Input {
   constructor(canvas, game) {
     this.c = canvas; this.game = game;
     this.p = new Map(); this.mode = ''; this.vel = { x: 0, y: 0 }; this.boxOnce = false;
+    this.mouse = false; this.hover = null; // the last pointer was a mouse; where it is on the map
+    for (const t of ['pointerdown', 'pointermove']) window.addEventListener(t, (e) => { this.mouse = e.pointerType === 'mouse'; }, { capture: true });
+    canvas.addEventListener('pointerleave', () => { this.hover = null; });
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     canvas.addEventListener('pointerup', (e) => this.up(e));
@@ -33,7 +37,10 @@ export class Input {
     clearTimeout(this.timer);
     if (this.p.size === 2) { this.mode = 'pinch'; this.game.box = null; this.pinch = this.span(); this.twist = 0; return; }
     if (this.p.size > 2) return;
-    if (e.pointerType === 'mouse') { this.mode = ['mouse', 'orbit', 'mousepan'][e.button] || 'mouse'; return; }
+    if (e.pointerType === 'mouse') {
+      if (e.button === 0 && this.game.ghost) { this.mode = ''; this.game.moveGhost(q.x, q.y); this.game.confirmPlace(); return; }
+      this.mode = ['mouse', 'orbit', 'mousepan'][e.button] || 'mouse'; return;
+    }
     if (this.game.ghost && this.game.overGhost(q.x, q.y)) { this.mode = 'ghost'; return; }
     if (this.boxOnce) { this.startBox(q); return; }
     this.mode = 'maybe';
@@ -49,6 +56,7 @@ export class Input {
   }
 
   move(e) {
+    this.hover = e.pointerType === 'mouse' ? this.at(e) : null;
     const f = this.p.get(e.pointerId);
     if (!f) return;
     const q = this.at(e), dx = q.x - f.x, dy = q.y - f.y;
@@ -93,7 +101,7 @@ export class Input {
       this.setBoxOnce(false);
       if (Math.hypot(b.x1 - b.x0, b.y1 - b.y0) > 14) this.game.selectBox(b); else this.game.tap(f.x, f.y);
     } else if (mode === 'maybe' || mode === 'mouse') this.game.tap(f.x, f.y);
-    else if (mode === 'mousepan' && still) this.game.deselect();
+    else if (mode === 'mousepan' && still) { if (this.game.ghost) this.game.ghost = null; else this.game.deselect(); }
     if (mode !== 'pan' || performance.now() - this.stamp > 60) this.vel.x = this.vel.y = 0;
   }
   cancel(e) { this.p.delete(e.pointerId); clearTimeout(this.timer); this.mode = ''; this.game.box = null; }
@@ -109,5 +117,7 @@ export class Input {
     const k = this.keys, s = 700 * dt;
     const x = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0), y = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
     if (x || y) this.pan(x * s, y * s);
+    // Every frame, because the map can also move under a resting mouse.
+    if (this.game.ghost && this.mouse && this.hover) this.game.moveGhost(this.hover.x, this.hover.y);
   }
 }

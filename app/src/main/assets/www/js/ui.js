@@ -130,6 +130,7 @@ export class UI {
     bar.hidden = !g;
     if (!g) return;
     $('placename').textContent = BUILDINGS[g.key].name;
+    $('p-ok').hidden = this.game.input.mouse;
     $('p-ok').disabled = !this.game.world.canPlace(0, g.key, g.x, g.y);
   }
 
@@ -167,6 +168,7 @@ export class UI {
   /** The next useful step, so that a first game needs no manual. */
   hint() {
     const g = this.game, w = g.world, q = w.players[0].queue;
+    if (g.ghost && g.input.mouse) return 'Linksklick baut das Gebäude, Rechtsklick verschiebt es auf später.';
     if (g.ghost) return 'Gebäude mit dem Finger verschieben, dann „Bauen“.';
     if (q.building[0] && q.building[0].ready) return `${def(q.building[0].key).name} ist fertig. Rechts antippen und platzieren.`;
     if (g.marching) return 'Ziel antippen: Die Gruppe greift unterwegs alles an.';
