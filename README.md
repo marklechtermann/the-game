@@ -31,8 +31,8 @@ next step. You win when every enemy building except the gun turrets is gone.
 
 The game is plain JavaScript on a 2D canvas, without libraries or a build step, in
 `app/src/main/assets/www`. A small Kotlin activity shows it full screen in a WebView and lends it the
-phone's voice for announcements. There are no image or sound files: `sprites.js` draws everything at
-start, `audio.js` synthesises the sounds.
+phone's voice for announcements. `sprites.js` draws everything at start, `audio.js` synthesises the sounds.
+The only media file is the title music, `music/title-theme.mp3`, made with Suno. It is not played yet.
 
 | File | Content |
 | ------ | ------ |
