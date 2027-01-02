@@ -166,6 +166,12 @@ class MainActivity : Activity() {
 
     private companion object {
         const val HOST = "the-game.invalid"
-        val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css")
+        val TYPES = mapOf(
+            "html" to "text/html",
+            "js" to "text/javascript",
+            "css" to "text/css",
+            "webp" to "image/webp",
+            "mesh" to "application/octet-stream",
+        )
     }
 }

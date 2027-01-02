@@ -1,4 +1,5 @@
 export const TAU = Math.PI * 2;
+export const PX = 48; // screen pixels per tile at zoom 1
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smoothstep = (a, b, v) => {

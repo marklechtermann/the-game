@@ -117,9 +117,41 @@ export class GameMap {
   }
 }
 
+export const WATER_LEVEL = -0.1;
+const PER_TILE = 4; // height samples per tile
+
+/** How far a point is from the river bank and how rocky it is, both with an irregular edge. */
+function shape(noise, x, y) {
+  const wob = noise(x * 1.1, y * 1.1) * 0.32 + noise(x * 2.7, y * 2.7) * 0.14;
+  const [b, t] = river(x, y);
+  return { wob, bank: b + wob, rf: smoothstep(0.62, 1.25, rockField(x, y) + wob * 0.9), ford: Math.min(...FORDS.map((f) => Math.abs(t - f))) };
+}
+
+/** The relief of the level, only for the eye: soft hills, a river bed and raised rock. In tiles. */
+export function makeRelief(map) {
+  const noise = makeNoise(map.seed + 5), hills = makeNoise(map.seed + 21), W = N * PER_TILE + 1;
+  const h = new Float32Array(W * W);
+  for (let j = 0; j < W; j++) {
+    for (let i = 0; i < W; i++) {
+      const x = i / PER_TILE, y = j / PER_TILE, s = shape(noise, x, y);
+      let v = hills.fbm(x * 0.1, y * 0.1, 3) * 1.15;
+      for (const p of map.starts) v *= 0.12 + 0.88 * smoothstep(5, 13, Math.hypot(x - p.x, y - p.y));
+      v *= smoothstep(0.2, 3, s.bank);
+      v += noise(x * 1.7, y * 1.7) * 0.02 - smoothstep(0.55, -0.9, s.bank) * (0.17 + 0.6 * smoothstep(2.2, 4.2, s.ford));
+      if (s.bank > 0.5) v = Math.max(v, WATER_LEVEL + 0.05); // no puddles beside the river
+      h[j * W + i] = v + s.rf * (0.3 + noise(x * 0.9, y * 0.9) * 0.25);
+    }
+  }
+  const at = (x, y) => {
+    const fx = clamp(x, 0, N - 0.001) * PER_TILE, fy = clamp(y, 0, N - 0.001) * PER_TILE, i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * W + i;
+    return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + W] * (1 - u) + h[k + W + 1] * u) * v;
+  };
+  return { h, W, step: 1 / PER_TILE, at };
+}
+
 /**
- * Paints the ground into square canvases. Colour and relief are computed per pixel at a third of the
- * resolution, then fine grain and small details are drawn on top at full resolution.
+ * Paints the ground into square canvases. Colour and fine relief are computed per pixel at a third of
+ * the resolution, then grain and small details are drawn on top at full resolution.
  */
 export async function paintTerrain(map, res, progress) {
   const noise = makeNoise(map.seed + 5);
@@ -135,12 +167,8 @@ export async function paintTerrain(map, res, progress) {
   for (let py = 0; py < S; py++) {
     for (let px = 0; px < S; px++) {
       const i = py * S + px, x = (px + 0.5) / low, y = (py + 0.5) / low;
-      const wob = noise(x * 1.1, y * 1.1) * 0.32 + noise(x * 2.7, y * 2.7) * 0.14;
-      const rf = smoothstep(0.62, 1.25, rockField(x, y) + wob * 0.9);
-      const [b, t] = river(x, y);
-      let bank = b + wob;
+      let { wob, bank, rf, ford } = shape(noise, x, y);
       // In a ford the water is so shallow that the gravel shows.
-      const ford = Math.min(...FORDS.map((f) => Math.abs(t - f)));
       if (bank < 0) bank *= lerpFord(ford);
       const rough = noise.fbm(x * 2.1, y * 2.1, 3);
       rock[i] = rf;
@@ -181,7 +209,7 @@ export async function paintTerrain(map, res, progress) {
         r += (164 + dv - r) * sand; g += (146 + dv - g) * sand; b += (104 + dv - b) * sand;
         if (bank < 0.12) {
           const wet = smoothstep(0.12, -0.15, bank), deep = smoothstep(-0.1, -1.5, bank);
-          const wr = 92 - deep * 58, wg = 128 - deep * 52, wb = 120 - deep * 14;
+          const wr = 104 - deep * 50, wg = 98 - deep * 40, wb = 72 - deep * 22; // the river bed, water is drawn on top
           const k = wet * (0.55 + deep * 0.45);
           r += (wr - r) * k; g += (wg - g) * k; b += (wb - b) * k;
         }
@@ -191,13 +219,10 @@ export async function paintTerrain(map, res, progress) {
         const strata = noise(x * 1.2, y * 6) * 6 + mid * 20 - smoothstep(0.1, 0, crack[i]) * 34;
         r += (132 + strata - r) * rf; g += (121 + strata - g) * rf; b += (104 + strata - b) * rf;
       }
-      // Light from the upper left, and the shadow that rocks throw.
+      // Only the fine relief: hills and rocks get their light from the 3D scene.
       const a = height[Math.max(0, py - 1) * S + Math.max(0, px - 1)];
       const c = height[Math.min(S - 1, py + 1) * S + Math.min(S - 1, px + 1)];
-      let light = 1 + clamp((c - a) * 1.5, -0.5, 0.45);
-      for (let k = 2; k <= 14; k += 2) {
-        if (px >= k && py >= k && height[(py - k) * S + px - k] - k * 0.07 > height[i] + 0.05) { light *= 0.66; break; }
-      }
+      const light = 1 + clamp((c - a) * 0.9, -0.28, 0.24);
       const o = i * 4;
       D[o] = r * light; D[o + 1] = g * light; D[o + 2] = b * light; D[o + 3] = 255;
     }

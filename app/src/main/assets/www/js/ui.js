@@ -1,6 +1,5 @@
 import { BUILDINGS, BUILD_LIST, DIFFICULTY, LOAD_MAX, PRODUCER, TEAMS, UNITS } from './data.js';
 import { N } from './map.js';
-import { PX, icon } from './sprites.js';
 import { play, sound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +7,7 @@ const def = (key) => UNITS[key] || BUILDINGS[key];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 const HELP = [
-  ['Ziehen', 'Karte verschieben. Mit zwei Fingern zoomen.'],
+  ['Ziehen', 'Karte verschieben. Mit zwei Fingern zoomen und drehen. „Basis“ stellt die Ansicht gerade.'],
   ['Antippen', 'Einheit auswählen. Dann Boden antippen zum Fahren, Gegner antippen zum Angreifen.'],
   ['Doppelt tippen', 'Alle Einheiten dieses Typs im Bild auswählen.'],
   ['Halten und ziehen', 'Rahmen um mehrere Einheiten ziehen.'],
@@ -18,9 +17,9 @@ const HELP = [
 ];
 
 export class UI {
-  constructor(game, sprites, terrain) {
-    this.game = game; this.S = sprites; this.terrain = terrain;
-    this.tab = 'building'; this.icons = {}; this.items = {}; this.pings = []; this.selKey = '';
+  constructor(game, icons, terrain) {
+    this.game = game; this.icons = icons; this.terrain = terrain;
+    this.tab = 'building'; this.items = {}; this.pings = []; this.selKey = '';
     this.t = 0; this.shown = 0;
     this.mini = $('mini'); this.mg = this.mini.getContext('2d');
     this.fog = document.createElement('canvas'); this.fog.width = this.fog.height = N;
@@ -43,8 +42,7 @@ export class UI {
     this.mini.addEventListener('pointermove', jump);
   }
 
-  icon(key) { return this.icons[key] || (this.icons[key] = icon(this.S, key)); }
-  copyIcon(key) { const s = this.icon(key), c = el('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); return c; }
+  copyIcon(key) { const s = this.icons[key], c = el('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); return c; }
 
   show(on) { $('hud').hidden = $('side').hidden = !on; if (on) this.openTab('building'); $('toasts').textContent = ''; this.pings = []; this.shown = 0; }
 
@@ -205,8 +203,9 @@ export class UI {
     const now = performance.now();
     this.pings = this.pings.filter((p) => now - p.t < 2400);
     for (const p of this.pings) { const a = ((now - p.t) % 800) / 800; g.strokeStyle = p.color; g.globalAlpha = 1 - a; g.lineWidth = 2; g.beginPath(); g.arc(p.x * k, p.y * k, 3 + a * 16 * d, 0, 7); g.stroke(); g.globalAlpha = 1; }
-    const R = this.game.renderer, c = R.cam, vw = R.cw / (PX * c.zoom) * k, vh = R.ch / (PX * c.zoom) * k;
-    g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(c.x * k - vw / 2, c.y * k - vh / 2, vw, vh);
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath();
+    for (const p of this.game.renderer.viewQuad()) g.lineTo(p.x * k, p.y * k);
+    g.closePath(); g.stroke();
     g.restore();
   }
 
@@ -236,7 +235,8 @@ export class UI {
   pauseMenu() {
     const g = this.game, box = el('div', 'box');
     const snd = this.button('plain', sound.on ? 'Ton: an' : 'Ton: aus', () => { g.toggleSound(); snd.textContent = sound.on ? 'Ton: an' : 'Ton: aus'; });
-    box.append(el('h2', '', 'Pause'), this.button('big', 'Weiterspielen', () => g.resume()), this.button('plain', 'Steuerung', () => this.help(() => this.pauseMenu())), snd, this.button('plain', 'Spiel beenden', () => g.toTitle()));
+    const label = () => (g.renderer.showFps ? 'Bildrate: an' : 'Bildrate: aus'), fps = this.button('plain', label(), () => { g.toggleFps(); fps.textContent = label(); });
+    box.append(el('h2', '', 'Pause'), this.button('big', 'Weiterspielen', () => g.resume()), this.button('plain', 'Steuerung', () => this.help(() => this.pauseMenu())), snd, fps, this.button('plain', 'Spiel beenden', () => g.toTitle()));
     this.overlay('dim', box);
   }
   result(won, w) {

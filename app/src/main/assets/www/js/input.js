@@ -1,10 +1,11 @@
-import { clamp } from './util.js';
+import { angleDiff, clamp } from './util.js';
 
 const TAP_SLOP = 10, HOLD_MS = 260;
 
 /**
- * Touch: drag moves the map, two fingers zoom, a tap selects or commands, hold and drag draws a
- * selection box. Mouse: left drag draws the box, right drag moves the map, the wheel zooms.
+ * Touch: drag moves the map, two fingers zoom and turn it, a tap selects or commands, hold and drag
+ * draws a selection box. Mouse: left drag draws the box, right drag moves the map, middle drag turns
+ * and tilts it, the wheel zooms.
  */
 export class Input {
   constructor(canvas, game) {
@@ -30,9 +31,9 @@ export class Input {
     this.p.set(e.pointerId, { ...q, sx: q.x, sy: q.y });
     this.vel.x = this.vel.y = 0;
     clearTimeout(this.timer);
-    if (this.p.size === 2) { this.mode = 'pinch'; this.game.box = null; this.pinch = this.span(); return; }
+    if (this.p.size === 2) { this.mode = 'pinch'; this.game.box = null; this.pinch = this.span(); this.twist = 0; return; }
     if (this.p.size > 2) return;
-    if (e.pointerType === 'mouse') { this.mode = e.button === 2 || e.button === 1 ? 'mousepan' : 'mouse'; return; }
+    if (e.pointerType === 'mouse') { this.mode = ['mouse', 'orbit', 'mousepan'][e.button] || 'mouse'; return; }
     if (this.game.ghost && this.game.overGhost(q.x, q.y)) { this.mode = 'ghost'; return; }
     if (this.boxOnce) { this.startBox(q); return; }
     this.mode = 'maybe';
@@ -44,7 +45,7 @@ export class Input {
 
   span() {
     const [a, b] = [...this.p.values()];
-    return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return { a: Math.atan2(b.y - a.y, b.x - a.x), d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   }
 
   move(e) {
@@ -62,12 +63,17 @@ export class Input {
         this.vel.x = this.vel.x * 0.6 + dx / dt * 0.4; this.vel.y = this.vel.y * 0.6 + dy / dt * 0.4;
         break;
       }
+      case 'orbit': { const r = this.game.renderer; r.cam.tilt += dy * 0.004; r.turnAt(r.cw / 2, r.ch / 2, -dx * 0.006); break; }
       case 'box': this.game.box.x1 = q.x; this.game.box.y1 = q.y; break;
       case 'ghost': this.game.moveGhost(q.x, q.y); break;
       case 'pinch': {
         const n = this.span(), o = this.pinch;
         this.pan(n.x - o.x, n.y - o.y);
         this.zoomAt(n.x, n.y, n.d / o.d);
+        // Turning starts only after a clear twist, so that zooming keeps the map straight.
+        const turn = angleDiff(o.a, n.a), before = Math.abs(this.twist);
+        this.twist += turn;
+        if (before > 0.22) this.game.renderer.turnAt(n.x, n.y, turn);
         this.pinch = n;
         break;
       }
@@ -94,13 +100,8 @@ export class Input {
 
   setBoxOnce(on) { this.boxOnce = on; document.getElementById('b-box').classList.toggle('on', on); }
 
-  pan(dx, dy) { const r = this.game.renderer, k = 48 * r.cam.zoom; r.cam.x -= dx / k; r.cam.y -= dy / k; r.clampCam(); }
-  zoomAt(x, y, f) {
-    const r = this.game.renderer, a = r.toWorld(x, y);
-    r.cam.zoom = clamp(r.cam.zoom * f, r.minZoom(), 2);
-    const b = r.toWorld(x, y);
-    r.cam.x += a.x - b.x; r.cam.y += a.y - b.y; r.clampCam();
-  }
+  pan(dx, dy) { this.game.renderer.pan(dx, dy); }
+  zoomAt(x, y, f) { this.game.renderer.zoomAt(x, y, f); }
 
   step(dt) {
     const v = this.vel;

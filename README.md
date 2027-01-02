@@ -17,7 +17,7 @@ on the phone and open it. Android 8 or newer. Android asks once to allow install
 | Gesture | Effect |
 | ------ | ------ |
 | Drag | Move the map |
-| Two fingers | Zoom |
+| Two fingers | Zoom, twist to turn the map. "Basis" straightens it |
 | Tap a unit, then the ground or an enemy | Select, then move or attack |
 | Double tap a unit | Select all units of this type on the screen |
 | Hold and drag | Selection box |
@@ -29,24 +29,37 @@ next step. You win when every enemy building except the gun turrets is gone.
 
 ## How it is built
 
-The game is plain JavaScript on a 2D canvas, without libraries or a build step, in
-`app/src/main/assets/www`. A small Kotlin activity shows it full screen in a WebView and lends it the
-phone's voice for announcements. `sprites.js` draws everything at start, `audio.js` synthesises the sounds.
-The only media file is the title music, `music/title-theme.mp3`, made with Suno. It is not played yet.
+The game is plain JavaScript in `app/src/main/assets/www`, drawn in 3D with [Three.js](https://threejs.org)
+(WebGL 2), without a build step. A small Kotlin activity shows it full screen in a WebView and lends it the
+phone's voice for announcements. Units and buildings are models built by script with Blender. Ground, water,
+trees and effects are generated at start, and `audio.js` synthesises the sounds. On slow phones the game
+lowers its resolution by itself; "Bildrate" in the pause menu shows the frame rate.
+The only sound file is the title music, `music/title-theme.mp3`, made with Suno. It is not played yet.
 
 | File | Content |
 | ------ | ------ |
 | `js/data.js` | Costs, speeds, weapons, difficulty: change the balance here |
-| `js/map.js` | The level and how the ground is painted |
+| `js/map.js` | The level, its hills and how the ground is painted |
 | `js/sim.js`, `js/path.js` | Simulation and pathfinding, no browser APIs |
 | `js/ai.js` | The computer opponent |
-| `js/render.js`, `js/fx.js`, `js/sprites.js` | Drawing |
+| `js/render.js` | Camera, light and one frame |
+| `js/land.js` | Ground, water, rocks, trees, crystals |
+| `js/models.js`, `js/shade.js` | Loading and drawing the models, fog of war |
+| `js/fx.js` | Smoke, fire, shots and marks |
+| `models/` | Geometry and textures, made by `tools/models` |
 | `js/main.js`, `js/input.js`, `js/ui.js` | Game states, touch, sidebar and menus |
 
 To try a change in a desktop browser:
 
 ```sh
 python3 -m http.server -d app/src/main/assets/www 8000
+```
+
+To change a model, edit `tools/models/models.py` and build it with Blender 4.2 LTS and ffmpeg. `tex=0.25 spp=2`
+gives a quick draft:
+
+```sh
+BLENDER=/path/to/blender tools/models/build.sh tank -- tex=0.25 spp=2
 ```
 
 Build an APK with JDK 21 and the Android SDK: `./gradlew assembleDebug`.
