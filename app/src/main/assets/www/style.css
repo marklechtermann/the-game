@@ -99,6 +99,8 @@ button.go[disabled] { background: #4a5143 !important; border-color: #4a5143 !imp
 .big { display: block; width: 100%; height: 3.3rem; background: var(--amber); color: #221803; font-weight: 800; font-size: 1.35rem; border-radius: .3rem; }
 .big:active { background: #ffd074; }
 .plain { display: block; width: 100%; height: 2.7rem; margin-top: .5rem; background: rgba(49, 54, 44, .9); border: 1px solid var(--line); border-radius: .3rem; font-size: 1.05rem; }
+.big + .levels { margin: .5rem 0 0; }
+.levels .plain { margin: 0; font-size: 1.05rem; color: var(--text); }
 .box { width: 30rem; max-width: 92vw; max-height: 94vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-top: 4px solid var(--amber); border-radius: .35rem; padding: 1.3rem 1.5rem; touch-action: pan-y; }
 .box h2 { font-size: 1.9rem; line-height: 1.1; margin-bottom: .7rem; }
 .box.won { border-top-color: var(--green); } .box.lost { border-top-color: var(--red); }

@@ -34,7 +34,7 @@ The game is plain JavaScript in `app/src/main/assets/www`, drawn in 3D with [Thr
 phone's voice for announcements. Units and buildings are models built by script with Blender. Ground, water,
 trees and effects are generated at start, and `audio.js` synthesises the sounds. On slow phones the game
 lowers its resolution by itself; "Bildrate" in the pause menu shows the frame rate.
-The only sound file is the title music, `music/title-theme.mp3`, made with Suno. It is not played yet.
+The only sound file is the title music, `music/title-theme.mp3`, made with Suno.
 
 | File | Content |
 | ------ | ------ |

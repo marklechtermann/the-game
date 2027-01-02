@@ -1,10 +1,11 @@
-// All sounds are synthesised. Announcements are spoken by the phone's text-to-speech, if it has one.
+// All sound effects are synthesised, only the title music is a file. Announcements are spoken by the phone's text-to-speech, if it has one.
 
 let ctx = null, out = null, noise = null;
 const last = {};
 export const sound = { on: true };
 
 export function initAudio() {
+  away = false; syncMusic();
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -16,7 +17,49 @@ export function initAudio() {
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-export function pauseAudio(stop) { if (ctx) { if (stop) ctx.suspend(); else ctx.resume(); } }
+export function pauseAudio(stop) {
+  away = stop; syncMusic();
+  if (ctx) { if (stop) ctx.suspend(); else ctx.resume(); }
+}
+
+/* ---------- Title music ---------- */
+
+const MUSIC_VOLUME = 0.55;
+let music = null, wanted = false, away = false, fade = 0;
+
+/** Starts the music from the beginning, or fades it out. */
+export function titleMusic(on) {
+  if (on && !wanted && music) music.currentTime = 0;
+  wanted = on;
+  if (on && !music) loadMusic();
+  syncMusic();
+}
+async function loadMusic() {
+  music = new Audio();
+  music.loop = true; music.volume = 0;
+  try {
+    // As a blob, because the app's own files cannot be read from the middle, which looping needs.
+    const r = await fetch('music/title-theme.mp3');
+    if (!r.ok) return;
+    music.src = URL.createObjectURL(await r.blob());
+  } catch { return; }
+  syncMusic();
+}
+/** Brings the player in line with the screen, the sound setting and the state of the app. */
+export function syncMusic() {
+  if (!music || !music.src) return;
+  clearInterval(fade);
+  if (away || !sound.on) { music.pause(); return; }
+  if (wanted && music.paused) music.play().catch(() => { /* a browser waits for the first tap */ });
+  const goal = wanted ? MUSIC_VOLUME : 0;
+  fade = setInterval(() => {
+    const d = goal - music.volume;
+    music.volume = Math.abs(d) < 0.03 ? goal : music.volume + Math.sign(d) * 0.03;
+    if (music.volume !== goal) return;
+    clearInterval(fade);
+    if (!goal) music.pause();
+  }, 40);
+}
 
 function burst(vol, dur, type, f0, f1, pan, delay = 0, q = 0.8) {
   const t = ctx.currentTime + delay, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();

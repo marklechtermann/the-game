@@ -9,7 +9,7 @@ import { Effects } from './fx.js';
 import { Renderer } from './render.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
-import { initAudio, pauseAudio, play, say, sound } from './audio.js';
+import { initAudio, pauseAudio, play, say, sound, syncMusic, titleMusic } from './audio.js';
 
 const SEED = 7, STEP = 1 / 30;
 const store = {
@@ -53,6 +53,7 @@ class Game {
     this.renderer.resize();
     Object.assign(this.renderer.cam, { x: 29, y: 32, zoom: 1.25, yaw: 0, tilt: -0.1 });
     this.ui.title();
+    titleMusic(true);
   }
   demoStep(dt) {
     const w = this.world;
@@ -73,6 +74,7 @@ class Game {
 
   start() {
     this.fresh();
+    titleMusic(false);
     const w = this.world;
     for (const pid of [0, 1]) w.setupBase(pid);
     this.ais = [new AI(w, 1, this.level)];
@@ -88,7 +90,7 @@ class Game {
   }
   setLevel(k) { this.level = k; store.set('level', k); }
   toggleFps() { const r = this.renderer; r.showFps = !r.showFps; store.set('fps', r.showFps ? '1' : '0'); }
-  toggleSound() { sound.on = !sound.on; store.set('sound', sound.on ? '1' : '0'); }
+  toggleSound() { sound.on = !sound.on; store.set('sound', sound.on ? '1' : '0'); syncMusic(); }
   pause() { if (!this.playing || this.ended) return; this.paused = true; this.ui.pauseMenu(); }
   resume() { this.paused = false; this.ui.overlay(''); }
   suspend() { this.pause(); pauseAudio(true); }

@@ -214,6 +214,11 @@ export class UI {
   overlay(cls, ...nodes) { const o = $('overlay'); o.className = cls ? `show ${cls}` : ''; o.textContent = ''; o.append(...nodes); }
   button(cls, text, fn) { const b = el('button', cls, text); b.onclick = () => { play('click'); fn(); }; return b; }
 
+  soundButton() {
+    const label = () => (sound.on ? 'Ton: an' : 'Ton: aus'), b = this.button('plain', label(), () => { this.game.toggleSound(); b.textContent = label(); });
+    return b;
+  }
+
   title() {
     const g = this.game, box = el('div', 'titlebox'), h = el('h1', '', 'The');
     h.append(el('span', '', 'Game'));
@@ -222,8 +227,10 @@ export class UI {
       const b = this.button(g.level === k ? 'on' : '', d.name, () => { g.setLevel(k); for (const o of levels.children) o.classList.toggle('on', o === b); });
       levels.append(b);
     }
+    const more = el('div', 'levels');
+    more.append(this.button('plain', 'Steuerung', () => this.help(() => this.title())), this.soundButton());
     box.append(h, el('p', '', 'Baue deine Basis, sammle Kristalle und zerstöre den Gegner auf der anderen Seite des Flusses.'), levels,
-      this.button('big', 'Spiel starten', () => g.start()), this.button('plain', 'Steuerung', () => this.help(() => this.title())));
+      this.button('big', 'Spiel starten', () => g.start()), more);
     this.overlay('title', box);
   }
   help(back) {
@@ -234,9 +241,8 @@ export class UI {
   }
   pauseMenu() {
     const g = this.game, box = el('div', 'box');
-    const snd = this.button('plain', sound.on ? 'Ton: an' : 'Ton: aus', () => { g.toggleSound(); snd.textContent = sound.on ? 'Ton: an' : 'Ton: aus'; });
     const label = () => (g.renderer.showFps ? 'Bildrate: an' : 'Bildrate: aus'), fps = this.button('plain', label(), () => { g.toggleFps(); fps.textContent = label(); });
-    box.append(el('h2', '', 'Pause'), this.button('big', 'Weiterspielen', () => g.resume()), this.button('plain', 'Steuerung', () => this.help(() => this.pauseMenu())), snd, fps, this.button('plain', 'Spiel beenden', () => g.toTitle()));
+    box.append(el('h2', '', 'Pause'), this.button('big', 'Weiterspielen', () => g.resume()), this.button('plain', 'Steuerung', () => this.help(() => this.pauseMenu())), this.soundButton(), fps, this.button('plain', 'Spiel beenden', () => g.toTitle()));
     this.overlay('dim', box);
   }
   result(won, w) {

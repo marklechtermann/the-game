@@ -171,6 +171,7 @@ class MainActivity : Activity() {
             "js" to "text/javascript",
             "css" to "text/css",
             "webp" to "image/webp",
+            "mp3" to "audio/mpeg",
             "mesh" to "application/octet-stream",
         )
     }
